@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Który launcher dla Ciebie?</title>
+<style>
+  :root {
+    --bg: #1b2226;
+    --panel: #232c31;
+    --ink: #e8e2d0;
+    --muted: #9aa3a6;
+    --line: #3a4448;
+    --moss: #8db255;
+    --moss-dim: #4d6330;
+    --rust: #c4785a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    display: flex;
+    justify-content: center;
+    padding: 2.5rem 1.25rem;
+  }
+  main {
+    width: 100%;
+    max-width: 36rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+  header .top {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .lang {
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--line);
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+  }
+  .lang[aria-pressed="true"] {
+    color: var(--bg);
+    background: var(--moss);
+    border-color: var(--moss);
+  }
+  .lang:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+  header h1 {
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    font-size: 1.6rem;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .progress {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 0.35rem;
+  }
+  .progress span {
+    height: 0.4rem;
+    background: var(--line);
+    border-radius: 1px;
+    transition: background 0.3s ease;
+  }
+  .progress span.done { background: var(--moss); }
+  .progress span.now { background: var(--moss-dim); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .count {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+  }
+  .question {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-size: 1.45rem;
+    line-height: 1.3;
+    margin: 0;
+    max-width: 26ch;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  button.choice {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 0.95rem 1.1rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  button.choice.quiet { color: var(--muted); font-size: 0.95rem; }
+  button.choice:hover,
+  button.choice:focus-visible {
+    border-color: var(--moss);
+    background: rgba(141, 178, 85, 0.08);
+    outline: none;
+  }
+  button.choice:focus-visible { box-shadow: 0 0 0 2px var(--moss); }
+  .back {
+    align-self: flex-start;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 0.25rem 0;
+    cursor: pointer;
+  }
+  .back:hover, .back:focus-visible { color: var(--ink); outline: none; text-decoration: underline; }
+  .result-name {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-size: 2.2rem;
+    margin: 0;
+    color: var(--moss);
+    line-height: 1.1;
+  }
+  .result-sub { margin: 0; color: var(--muted); }
+  .launcher {
+    border-top: 1px solid var(--line);
+    padding-top: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .launcher h2 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .launcher h2 span {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .launcher h3 {
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin: 0.2rem 0 0.1rem;
+    color: var(--muted);
+  }
+  .launcher ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .launcher li {
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .launcher li em {
+    font-style: normal;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .launcher li.pro::before { content: "+ "; color: var(--moss); }
+  .launcher li.con::before { content: "− "; color: var(--rust); }
+  .launcher ul.empty li { color: var(--muted); }
+  .restart {
+    font: inherit;
+    color: var(--bg);
+    background: var(--moss);
+    border: none;
+    padding: 0.8rem 1.2rem;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  .restart:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+  @media (max-width: 480px) {
+    .card { padding: 1.25rem; }
+    .question { font-size: 1.25rem; }
+    .result-name { font-size: 1.8rem; }
+  }
+</style>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap");
+  @font-face {
+    font-family: "Minecraft 10";
+    src: url("Minecraft10.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root {
+    --pixel: "Minecraft 10", "Press Start 2P", monospace;
+    --body: "VT323", monospace;
+  }
+  body, button {
+    font-family: var(--body);
+    font-size: 1.3rem;
+    line-height: 1.3;
+  }
+  header h1 {
+    font-family: var(--pixel);
+    font-size: 1rem;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+  .lang {
+    font-family: var(--pixel);
+    font-size: 0.6rem;
+    padding: 0.4rem 0.6rem;
+  }
+  .question {
+    font-family: var(--pixel);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    max-width: none;
+  }
+  .result-name {
+    font-family: var(--pixel);
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+  .launcher h2 {
+    font-family: var(--pixel);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+  .launcher h2 span {
+    font-family: var(--body);
+    font-size: 1.2rem;
+  }
+  .launcher h3 {
+    font-size: 1.1rem;
+  }
+  .count, .launcher li, .launcher li em {
+    font-family: var(--body);
+  }
+</style>
+<style>
+  .logo {
+    display: block;
+    width: min(300px, 80%);
+    height: auto;
+    margin: 0 0 1rem;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .download {
+    font-family: var(--pixel, "Press Start 2P", monospace);
+    font-size: 0.55rem;
+    line-height: 1;
+    color: var(--bg);
+    background: var(--moss);
+    padding: 0.5rem 0.7rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .download:hover, .download:focus-visible {
+    background: #a5c96c;
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .launcher h2 {
+    flex-wrap: wrap;
+  }
+  .launcher h2 .download {
+    font-size: 0.5rem;
+  }
+  .launcher-logo {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .launcher h2 {
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .launcher h2 span {
+    margin-left: auto;
+  }
+  .important-toggle {
+    font-size: 1.1rem;
+  }
+  .credit {
+    margin: 0;
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--body, VT323, monospace);
+    font-size: 1.1rem;
+  }
+</style>
+<style>
+  [hidden] { display: none !important; }
+  .theme { position: relative; }
+  .theme-btn { white-space: nowrap; }
+  .theme-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.3rem);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 9rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .theme-menu button {
+    font-family: var(--body), monospace;
+    font-size: 1.15rem;
+    color: var(--ink);
+    background: none;
+    border: none;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .theme-menu button[aria-checked="true"] { color: var(--moss); }
+  .theme-menu button:hover,
+  .theme-menu button:focus-visible {
+    background: rgba(141, 178, 85, 0.12);
+    outline: none;
+  }
+  html[data-theme="light"] {
+    --bg: #ece7da;
+    --panel: #faf7ef;
+    --ink: #1f2629;
+    --muted: #5d666b;
+    --line: #cbc3af;
+    --moss: #5f8a2e;
+    --moss-dim: #b7cc96;
+    --rust: #a4522f;
+    color-scheme: light;
+  }
+  html[data-theme="light"] .logo-dark,
+  html[data-theme="dark"] .logo-light { display: none; }
+</style>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+<main>
+  <header>
+    <div class="top" role="group" aria-label="Language / Język">
+      <button type="button" class="lang" data-lang="pl" aria-pressed="false">PL</button>
+      <button type="button" class="lang" data-lang="en" aria-pressed="false">EN</button>
+      <div class="theme">
+        <button type="button" class="lang theme-btn" id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu"></button>
+        <div class="theme-menu" id="themeMenu" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-theme="dark" aria-checked="false"></button>
+          <button type="button" role="menuitemradio" data-theme="system" aria-checked="true"></button>
+          <button type="button" role="menuitemradio" data-theme="light" aria-checked="false"></button>
+        </div>
+      </div>
+    </div>
+    <img class="logo logo-light" src="logo.svg" alt="Launcher Chooser">
+    <img class="logo logo-dark" src="logo-dark.svg" alt="" aria-hidden="true">
+    <h1 id="title" class="sr-only"></h1>
+    <p id="intro"></p>
+  </header>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <section class="card" id="app" aria-live="polite"></section>
+  <footer class="credit">milodev.pl</footer>
+</main>
+
+<script>
+  const T = {
+    pl: {
+      title: "Który launcher dla Ciebie?",
+      intro: "Odpowiedz na 10 pytań, a pokażę, co pasuje do każdego launchera, a co nie.",
+      count: (n, t) => `Pytanie ${n} z ${t}`,
+      yes: "Tak",
+      no: "Nie",
+      skip: "Nie obchodzi mnie",
+      back: "Wróć do poprzedniego pytania",
+      best: "Najlepiej pasuje do Ciebie:",
+      fits: "Pasuje",
+      notFits: "Nie pasuje",
+      score: (s, t) => `pasuje w ${s} z ${t}`,
+      none: "Brak takich odpowiedzi.",
+      restart: "Zacznij od nowa",
+      important: "Oznacz tę odpowiedź jako ważną.",
+      importantTag: "ważna",
+      download: "Pobierz"
+    },
+    en: {
+      title: "Which launcher is right for you?",
+      intro: "Answer 10 questions and I'll show what fits each launcher and what doesn't.",
+      count: (n, t) => `Question ${n} of ${t}`,
+      yes: "Yes",
+      no: "No",
+      skip: "Doesn't matter",
+      back: "Back to previous question",
+      best: "Best fit for you:",
+      fits: "Fits",
+      notFits: "Doesn't fit",
+      score: (s, t) => `fits ${s} of ${t}`,
+      none: "No such answers.",
+      restart: "Start over",
+      important: "Mark this answer as important.",
+      importantTag: "important",
+      download: "Download"
+    }
+  };
+
+  const LAUNCHERS = {
+    prism: "Prism Launcher",
+    modrinth: "Modrinth",
+    oneclient: "One Client",
+    down: "Dawn",
+    atlauncher: "ATLauncher",
+    multimc: "MultiMC"
+  };
+
+  const URLS = {
+    oneclient: "https://polyfrost.org/projects/oneclient",
+    modrinth: "https://modrinth.com/app",
+    prism: "https://prismlauncher.org/download",
+    down: "https://dawn.gg/#downloads",
+    atlauncher: "https://atlauncher.com/downloads",
+    multimc: "https://multimc.org/#Download"
+  };
+
+  // Each Tak/Nie answer gives one point to every launcher listed for that answer.
+  // "Nie obchodzi mnie" gives no points.
+  // Points for ATLauncher, MultiMC, Modrinth and One Client on questions 2, 3, 4, 6 and 9 were checked against their websites and docs.
+  // Points on questions 5, 7, 8 and 10 are still placeholders to review.
+  const QUESTIONS = [
+    { q: { pl: "Czy przeszkadzają ci reklamy?", en: "Do ads bother you?" },
+      yes: ["prism", "oneclient"], no: ["down", "modrinth"] },
+    { q: { pl: "Czy lubisz personalizację?", en: "Do you like personalization?" },
+      yes: ["oneclient", "down", "atlauncher", "multimc", "modrinth"], no: ["prism"] },
+    { q: { pl: "Czy zależy ci na pobieraniu z CurseForge?", en: "Do you care about downloading from CurseForge?" },
+      yes: ["down", "oneclient", "prism", "atlauncher", "multimc"], no: ["modrinth"] },
+    { q: { pl: "Czy zależy ci na wbudowanym modpacku?", en: "Do you care about a built-in modpack?" },
+      yes: ["down", "oneclient", "atlauncher"], no: ["modrinth", "prism", "multimc"] },
+    { q: { pl: "Czy wolisz lekki launcher, który szybko się uruchamia?", en: "Do you prefer a lightweight launcher that starts quickly?" },
+      yes: ["prism", "modrinth", "multimc"], no: ["oneclient", "down", "atlauncher"] },
+    { q: { pl: "Czy zależy ci na tym, żeby kod launchera był publiczny?", en: "Is it important to you that the launcher's code is public?" },
+      yes: ["prism", "modrinth", "multimc", "atlauncher", "oneclient"], no: ["down"] },
+    { q: { pl: "Czy chcesz sam wybierać wersję gry i loader modów?", en: "Do you want to choose the game version and mod loader yourself?" },
+      yes: ["prism", "modrinth", "multimc"], no: ["oneclient", "down", "atlauncher"] },
+    { q: { pl: "Czy wolisz, żeby launcher działał bez żadnej konfiguracji?", en: "Do you prefer a launcher that works without any setup?" },
+      yes: ["oneclient", "down", "atlauncher"], no: ["prism", "modrinth", "multimc"] },
+    { q: { pl: "Czy chcesz udostępniać swoje modpacki znajomym?", en: "Do you want to share your modpacks with friends?" },
+      yes: ["prism", "modrinth", "multimc", "atlauncher", "oneclient"], no: ["down"] },
+    { q: { pl: "Czy zależy ci na zapraszaniu znajomych?", en: "Is inviting friends important to you?" },
+      yes: ["modrinth", "down", "oneclient", "atlauncher"], no: ["prism", "multimc"] }
+  ];
+
+  const app = document.getElementById("app");
+  const progress = document.getElementById("progress");
+  const titleEl = document.getElementById("title");
+  const introEl = document.getElementById("intro");
+  const keys = Object.keys(LAUNCHERS);
+
+  // Language: follow the browser's language (Polish if it is Polish, English otherwise). The PL/EN switch overrides it.
+  const browserLang = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function safeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable, keep going */ }
+  }
+
+  const savedLang = safeGet("lc-lang");
+  let lang = (savedLang === "pl" || savedLang === "en")
+    ? savedLang
+    : (browserLang.toLowerCase().startsWith("pl") ? "pl" : "en");
+
+  let step = 0;
+  let answers = []; // { i, choice, important } where choice is "yes", "no" or "skip"
+  let important = false; // applies to the answer being given now; important answers count double
+
+  function pointsFor(i, choice) {
+    if (choice === "yes") return QUESTIONS[i].yes;
+    if (choice === "no") return QUESTIONS[i].no;
+    return [];
+  }
+
+  function setLanguage(newLang) {
+    lang = newLang;
+    safeSet("lc-lang", lang);
+    document.documentElement.lang = lang;
+    document.title = T[lang].title;
+    titleEl.textContent = T[lang].title;
+    introEl.textContent = T[lang].intro;
+    document.querySelectorAll(".lang[data-lang]").forEach(b => {
+      b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+    });
+    updateThemeUI();
+    if (step < QUESTIONS.length) renderQuestion();
+    else renderResult();
+  }
+
+  document.querySelectorAll(".lang[data-lang]").forEach(b => {
+    b.addEventListener("click", () => setLanguage(b.dataset.lang));
+  });
+
+  function renderProgress() {
+    progress.innerHTML = "";
+    for (let i = 0; i < QUESTIONS.length; i++) {
+      const s = document.createElement("span");
+      if (i < step) s.className = "done";
+      else if (i === step) s.className = "now";
+      progress.appendChild(s);
+    }
+  }
+
+  function renderQuestion() {
+    renderProgress();
+    const t = T[lang];
+    const item = QUESTIONS[step];
+    app.innerHTML = "";
+
+    const count = document.createElement("p");
+    count.className = "count";
+    count.textContent = t.count(step + 1, QUESTIONS.length);
+
+    const h = document.createElement("h2");
+    h.className = "question";
+    h.textContent = item.q[lang];
+
+    const choices = document.createElement("div");
+    choices.className = "choices";
+    [[t.yes, "yes", ""], [t.no, "no", ""], [t.skip, "skip", " quiet"]].forEach(([label, choice, extra]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice" + extra;
+      b.textContent = label;
+      b.addEventListener("click", () => answer(choice));
+      choices.appendChild(b);
+    });
+
+    const imp = document.createElement("button");
+    imp.type = "button";
+    imp.className = "choice quiet important-toggle";
+    imp.setAttribute("aria-pressed", String(important));
+    imp.textContent = (important ? "[x] " : "[ ] ") + t.important;
+    imp.addEventListener("click", () => {
+      important = !important;
+      renderQuestion();
+    });
+
+    app.append(count, h, choices, imp);
+
+    if (step > 0) {
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "back";
+      back.textContent = t.back;
+      back.addEventListener("click", undo);
+      app.appendChild(back);
+    }
+  }
+
+  function answer(choice) {
+    answers.push({ i: step, choice, important });
+    important = false;
+    step++;
+    step < QUESTIONS.length ? renderQuestion() : renderResult();
+  }
+
+  function undo() {
+    if (step === 0) return;
+    step--;
+    answers.pop();
+    renderQuestion();
+  }
+
+  function weightOf(a) {
+    return a.important ? 2 : 1;
+  }
+
+  function scoreOf(k) {
+    return answers
+      .filter(a => pointsFor(a.i, a.choice).includes(k))
+      .reduce((sum, a) => sum + weightOf(a), 0);
+  }
+
+  function answeredCount() {
+    return answers
+      .filter(a => a.choice !== "skip")
+      .reduce((sum, a) => sum + weightOf(a), 0);
+  }
+
+  function makeLogo(k) {
+    const img = document.createElement("img");
+    img.className = "launcher-logo";
+    img.src = `logos/${k}.png`;
+    img.alt = "";
+    img.addEventListener("error", () => img.remove());
+    return img;
+  }
+
+  function makeDownload(k) {
+    const a = document.createElement("a");
+    a.className = "download";
+    a.href = URLS[k];
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = T[lang].download;
+    return a;
+  }
+
+  function choiceLabel(choice) {
+    return choice === "yes" ? T[lang].yes : T[lang].no;
+  }
+
+  function makeList(items, cls) {
+    const ul = document.createElement("ul");
+    if (items.length === 0) {
+      ul.className = "empty";
+      const li = document.createElement("li");
+      li.textContent = T[lang].none;
+      ul.appendChild(li);
+      return ul;
+    }
+    items.forEach(a => {
+      const li = document.createElement("li");
+      li.className = cls;
+      li.append(QUESTIONS[a.i].q[lang] + " ");
+      const em = document.createElement("em");
+      em.textContent = `(${choiceLabel(a.choice)}${a.important ? ", " + T[lang].importantTag : ""})`;
+      li.appendChild(em);
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function renderResult() {
+    renderProgress();
+    const t = T[lang];
+    const ranked = keys
+      .map((k, idx) => ({ k, idx, s: scoreOf(k) }))
+      .sort((a, b) => b.s - a.s || a.idx - b.idx);
+    const total = answeredCount();
+    const counted = answers.filter(a => a.choice !== "skip");
+
+    app.innerHTML = "";
+
+    const sub = document.createElement("p");
+    sub.className = "result-sub";
+    sub.textContent = t.best;
+
+    const name = document.createElement("p");
+    name.className = "result-name";
+    name.textContent = LAUNCHERS[ranked[0].k];
+
+    const nameRow = document.createElement("div");
+    nameRow.className = "name-row";
+    nameRow.append(makeLogo(ranked[0].k), name, makeDownload(ranked[0].k));
+
+    app.append(sub, nameRow);
+
+    ranked.forEach(r => {
+      const pros = counted.filter(a => pointsFor(a.i, a.choice).includes(r.k));
+      const cons = counted.filter(a => !pointsFor(a.i, a.choice).includes(r.k));
+
+      const section = document.createElement("section");
+      section.className = "launcher";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = LAUNCHERS[r.k];
+      h2.prepend(makeLogo(r.k));
+      h2.appendChild(makeDownload(r.k));
+      const sc = document.createElement("span");
+      sc.textContent = t.score(r.s, total);
+      h2.appendChild(sc);
+
+      const h3pro = document.createElement("h3");
+      h3pro.textContent = t.fits;
+      const h3con = document.createElement("h3");
+      h3con.textContent = t.notFits;
+
+      section.append(
+        h2,
+        h3pro, makeList(pros, "pro"),
+        h3con, makeList(cons, "con")
+      );
+      app.appendChild(section);
+    });
+
+    const restart = document.createElement("button");
+    restart.type = "button";
+    restart.className = "restart";
+    restart.textContent = t.restart;
+    restart.addEventListener("click", start);
+    app.appendChild(restart);
+  }
+
+  function start() {
+    step = 0;
+    answers = [];
+    renderQuestion();
+  }
+
+  // Theme: "system" (default) follows the OS setting; "dark" and "light" override it.
+  const THEME_LABELS = {
+    pl: { label: "Motyw", dark: "Ciemny", system: "Systemowy", light: "Jasny" },
+    en: { label: "Theme", dark: "Dark", system: "System", light: "Light" }
+  };
+  const themeBtn = document.getElementById("themeBtn");
+  const themeMenu = document.getElementById("themeMenu");
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const savedTheme = safeGet("lc-theme");
+  let themeMode = (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system")
+    ? savedTheme
+    : "system";
+
+  function resolvedTheme() {
+    if (themeMode === "system") return systemDark.matches ? "dark" : "light";
+    return themeMode;
+  }
+
+  function updateThemeUI() {
+    const L = THEME_LABELS[lang];
+    themeBtn.textContent = `${L.label}: ${L[themeMode]}`;
+    themeBtn.setAttribute("aria-expanded", String(!themeMenu.hidden));
+    themeMenu.querySelectorAll("[data-theme]").forEach(b => {
+      const mode = b.dataset.theme;
+      b.textContent = L[mode];
+      b.setAttribute("aria-checked", String(mode === themeMode));
+    });
+  }
+
+  function applyTheme() {
+    const theme = resolvedTheme();
+    document.documentElement.dataset.theme = theme;
+    updateThemeUI();
+  }
+
+  themeBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    themeMenu.hidden = !themeMenu.hidden;
+    updateThemeUI();
+  });
+
+  themeMenu.querySelectorAll("[data-theme]").forEach(b => {
+    b.addEventListener("click", () => {
+      themeMode = b.dataset.theme;
+      safeSet("lc-theme", themeMode);
+      themeMenu.hidden = true;
+      applyTheme();
+    });
+  });
+
+  document.addEventListener("click", e => {
+    if (!themeMenu.hidden && !themeMenu.contains(e.target) && e.target !== themeBtn) {
+      themeMenu.hidden = true;
+      updateThemeUI();
+    }
+  });
+
+  systemDark.addEventListener("change", () => {
+    if (themeMode === "system") applyTheme();
+  });
+
+  applyTheme();
+  setLanguage(lang);
+  start();
+</script>
+</body>
+</html>
