@@ -378,6 +378,23 @@
   html[data-theme="dark"] .logo-light { display: none; }
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  .count-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .credit a { color: inherit; }
+  .hint {
+    margin: 0;
+    font-family: var(--body), monospace;
+    font-size: 1.1rem;
+    color: var(--moss);
+    text-align: right;
+  }
+</style>
 </head>
 <body>
 <main>
@@ -403,10 +420,11 @@
   <div class="progress" id="progress" aria-hidden="true"></div>
 
   <section class="card" id="app" aria-live="polite"></section>
-
   <footer class="credit">
     milodev.pl<br>
     <a href="https://github.com/mil0szdev/launcherchooser" target="_blank" rel="noopener noreferrer">GitHub</a>
+    &nbsp;·&nbsp;
+    <a href="https://dsc.gg/milscord" target="_blank" rel="noopener noreferrer">Discord support</a>
   </footer>
 </main>
 
@@ -418,7 +436,7 @@
       count: (n, t) => `Pytanie ${n} z ${t}`,
       yes: "Tak",
       no: "Nie",
-      skip: "Nie obchodzi mnie",
+      skip: "Nie mam zdania",
       back: "Wróć do poprzedniego pytania",
       best: "Najlepiej pasuje do Ciebie:",
       fits: "Pasuje",
@@ -428,7 +446,8 @@
       restart: "Zacznij od nowa",
       important: "Oznacz tę odpowiedź jako ważną.",
       importantTag: "ważna",
-      download: "Pobierz"
+      download: "Pobierz",
+      leader: "Narazie najbliżej ci pasuje:"
     },
     en: {
       title: "Which launcher is right for you?",
@@ -436,7 +455,7 @@
       count: (n, t) => `Question ${n} of ${t}`,
       yes: "Yes",
       no: "No",
-      skip: "Doesn't matter",
+      skip: "No opinion",
       back: "Back to previous question",
       best: "Best fit for you:",
       fits: "Fits",
@@ -446,7 +465,8 @@
       restart: "Start over",
       important: "Mark this answer as important.",
       importantTag: "important",
-      download: "Download"
+      download: "Download",
+      leader: "So far the closest match is:"
     }
   };
 
@@ -485,7 +505,7 @@
       yes: ["prism", "modrinth", "multimc"], no: ["oneclient", "down", "atlauncher"] },
     { q: { pl: "Czy zależy ci na tym, żeby kod launchera był publiczny?", en: "Is it important to you that the launcher's code is public?" },
       yes: ["prism", "modrinth", "multimc", "atlauncher", "oneclient"], no: ["down"] },
-    { q: { pl: "Czy chcesz sam wybierać wersję gry i loader modów?", en: "Do you want to choose the game version and mod loader yourself?" },
+    { q: { pl: "Czy nie przeszkadzają ci mikrotransakcje?", en: "Do microtransactions bother you?" },
       yes: ["prism", "modrinth", "multimc"], no: ["oneclient", "down", "atlauncher"] },
     { q: { pl: "Czy wolisz, żeby launcher działał bez żadnej konfiguracji?", en: "Do you prefer a launcher that works without any setup?" },
       yes: ["oneclient", "down", "atlauncher"], no: ["prism", "modrinth", "multimc"] },
@@ -589,7 +609,11 @@
       renderQuestion();
     });
 
-    app.append(count, h, choices, imp);
+    const countRow = document.createElement("div");
+    countRow.className = "count-row";
+    countRow.append(count, leaderHint());
+
+    app.append(countRow, h, choices, imp);
 
     if (step > 0) {
       const back = document.createElement("button");
@@ -629,6 +653,18 @@
     return answers
       .filter(a => a.choice !== "skip")
       .reduce((sum, a) => sum + weightOf(a), 0);
+  }
+
+  function leaderHint() {
+    const p = document.createElement("p");
+    p.className = "hint";
+    const ranked = keys
+      .map((k, idx) => ({ k, idx, s: scoreOf(k) }))
+      .sort((a, b) => b.s - a.s || a.idx - b.idx);
+    if (ranked[0].s > 0) {
+      p.textContent = `${T[lang].leader} ${LAUNCHERS[ranked[0].k]}`;
+    }
+    return p;
   }
 
   function makeLogo(k) {
